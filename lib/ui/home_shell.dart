@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../core/version.dart';
 import '../services/lyrics_service.dart';
 import '../services/player_service.dart';
 import '../services/settings_service.dart';
@@ -218,6 +219,7 @@ class _NavSpine extends StatelessWidget {
                     letterSpacing: 3,
                     shadows: skin.glow ? [Shadow(color: skin.accent, blurRadius: 10)] : null)),
             Text('SLAYER', style: TextStyle(fontSize: 10, color: skin.textDim, letterSpacing: 2)),
+            Text('v$appVersionShort', style: TextStyle(fontSize: 9, color: skin.textDim)),
             const SizedBox(height: 10),
             Expanded(
               child: SingleChildScrollView(

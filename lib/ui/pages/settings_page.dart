@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/version.dart';
 import '../../server/home_server_client.dart';
 import '../../server/home_server_service.dart';
 import '../../services/library_service.dart';
@@ -48,7 +49,7 @@ class SettingsPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 180),
       children: [
-        const PageHeader(title: 'Settings'),
+        PageHeader(title: 'Settings', subtitle: 'Amek Music Slayer v$appVersion'),
         section('Lyrics', [
           Row(children: [
             const SizedBox(width: 130, child: Text('Text size')),
@@ -250,7 +251,7 @@ class SettingsPage extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(20),
           child: Text(
-            'Amek Music Slayer · Lyrics from LRCLIB and lyrics.ovh · Song info from MusicBrainz, Deezer and GetSongBPM.com',
+            'Amek Music Slayer v$appVersion · Lyrics from LRCLIB and lyrics.ovh · Song info from MusicBrainz, Deezer and GetSongBPM.com',
             textAlign: TextAlign.center,
             style: TextStyle(color: skin.textDim, fontSize: 12),
           ),

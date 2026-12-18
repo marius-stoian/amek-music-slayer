@@ -27,7 +27,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1440, 900);
-  if (!window.Create(L"Amek Music Slayer", origin, size)) {
+  // Window title carries the version from pubspec.yaml, e.g. "Amek Music Slayer v1.1.0".
+  std::wstring title = L"Amek Music Slayer v" + std::to_wstring(FLUTTER_VERSION_MAJOR) + L"." +
+                       std::to_wstring(FLUTTER_VERSION_MINOR) + L"." + std::to_wstring(FLUTTER_VERSION_PATCH);
+  if (!window.Create(title, origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

@@ -6,6 +6,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
+import 'core/version.dart';
 import 'server/home_server_service.dart';
 import 'services/library_service.dart';
 import 'services/lyrics_service.dart';
@@ -23,6 +24,7 @@ Future<void> main() async {
     await session.configure(const AudioSessionConfiguration.music());
   }
 
+  await loadAppVersion();
   final settings = SettingsService();
   await settings.init();
   final library = LibraryService();
@@ -67,7 +69,7 @@ class SlayerApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsService>();
     return MaterialApp(
-      title: 'Amek Music Slayer',
+      title: 'Amek Music Slayer v$appVersionShort',
       debugShowCheckedModeBanner: false,
       theme: settings.skin.toTheme(),
       builder: (context, child) => MediaQuery(

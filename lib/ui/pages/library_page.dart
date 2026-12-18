@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../server/home_server_service.dart';
 import '../../services/library_service.dart';
 import '../../services/metadata_service.dart';
 import '../../services/player_service.dart';
@@ -53,6 +54,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final lib = context.watch<LibraryService>();
     final player = context.read<PlayerService>();
     final settings = context.watch<SettingsService>();
+    final server = context.watch<HomeServerService>();
     final skin = context.skin;
     final list = lib.sorted(_sort, query: _query);
 
@@ -61,7 +63,11 @@ class _LibraryPageState extends State<LibraryPage> {
       children: [
         PageHeader(
           title: 'Library',
-          subtitle: lib.importing ? lib.importStatus : '${lib.count} songs',
+          subtitle: lib.importing
+              ? lib.importStatus
+              : server.pairing == null
+                  ? '${lib.count} songs'
+                  : '${lib.count} songs · Home server: ${server.syncing ? 'syncing…' : server.connected ? 'connected' : 'offline'}',
           actions: [
             SkinChipButton(icon: Icons.add_rounded, label: 'Add files', onPressed: _addFiles),
             if (!Platform.isIOS)
@@ -73,8 +79,15 @@ class _LibraryPageState extends State<LibraryPage> {
                 icon: Icons.refresh_rounded,
                 label: 'Rescan',
                 onPressed: () async {
+                  final server = context.read<HomeServerService>();
                   final n = await lib.rescanAppFolder();
-                  _toast('Found $n new song${n == 1 ? '' : 's'}');
+                  if (server.pairing != null) {
+                    _toast('Syncing with your home server…');
+                    final s = await server.refresh();
+                    _toast(s);
+                  } else {
+                    _toast('Found $n new song${n == 1 ? '' : 's'}');
+                  }
                 },
               ),
             SkinChipButton(

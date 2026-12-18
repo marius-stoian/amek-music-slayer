@@ -19,6 +19,19 @@ class HomeServerService extends ChangeNotifier {
   final Set<String> remoteIds = {};
   String status = 'Not paired';
   bool syncing = false;
+  String? serverVersion;
+  int? lastSynced;
+
+  /// Connects if needed, then syncs. Returns a short status for a toast.
+  Future<String> refresh() async {
+    if (pairing == null) return 'Not paired with a home server';
+    if (client == null) {
+      await reconnect(); // reconnect() syncs on success
+    } else {
+      await sync();
+    }
+    return status;
+  }
   int _lastStatsSync = 0;
 
   bool get connected => client != null;
@@ -78,19 +91,28 @@ class HomeServerService extends ChangeNotifier {
   Future<bool> reconnect() async {
     final p = pairing;
     if (p == null) return false;
+    client?.close();
+    client = null;
     status = 'Connecting…';
     notifyListeners();
-    client = await HomeServerClient.connect(p);
+    // The first try can fail while iOS shows its "find devices on your local
+    // network" prompt, so try a few times before giving up.
+    for (var attempt = 0; attempt < 3 && client == null; attempt++) {
+      if (attempt > 0) await Future<void>.delayed(const Duration(seconds: 3));
+      client = await HomeServerClient.connect(p);
+    }
     if (client == null) {
-      status = 'Offline';
+      status = 'Offline: could not reach ${p.urls.join(' or ')}. Is the PC on, the server running, and the '
+          'phone on the same Wi-Fi? On iPhone, also check Settings › Privacy & Security › Local Network.';
       notifyListeners();
       return false;
     }
     try {
       final ping = await client!.ping();
       _serverScale = (ping['ratingScale'] as num?)?.toInt() ?? 5;
+      serverVersion = ping['version'] as String?;
     } catch (_) {}
-    status = 'Connected to ${client!.baseUrl}';
+    status = 'Connected to ${client!.baseUrl}${serverVersion == null ? '' : ' (server v$serverVersion)'}';
     notifyListeners();
     await sync();
     return true;
@@ -123,7 +145,7 @@ class HomeServerService extends ChangeNotifier {
           artPath: r.hasCover ? c.coverUrl(r.id) : null,
           format: r.format,
           sampleRate: r.sampleRate == 0 ? null : r.sampleRate,
-          bitrate: r.bitrate == 0 ? null : r.bitrate,
+          bitrate: r.bitrate == 0 ? null : r.bitrate * 1000, // server sends kbps
           rating: _fromServer(r.rating),
           playCount: r.playCount,
           skipCount: r.skipCount,
@@ -162,11 +184,13 @@ class HomeServerService extends ChangeNotifier {
       for (final p in library.playlists) {
         await c.savePlaylist(RemotePlaylist(p.id, p.name, p.trackIds, p.createdAt, p.colorValue));
       }
-      library.touch();
       status = 'Synced ${remote.length} songs${added > 0 ? ' ($added new)' : ''}';
+      lastSynced = remote.length;
     } catch (e) {
       status = 'Sync failed: $e';
     } finally {
+      // Always show (and save) whatever songs arrived, even if a later step failed.
+      library.touch();
       syncing = false;
       notifyListeners();
     }
