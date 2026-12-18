@@ -86,7 +86,8 @@ class _LibraryPageState extends State<LibraryPage> {
                     final s = await server.refresh();
                     _toast(s);
                   } else {
-                    _toast('Found $n new song${n == 1 ? '' : 's'}');
+                    _toast('Found $n new song${n == 1 ? '' : 's'} on this phone. To get your PC\'s songs, scan the '
+                        'QR code on the home server page with the Camera app, or paste its link in Settings › Home server.');
                   }
                 },
               ),
@@ -185,7 +186,8 @@ class _Empty extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               Platform.isIOS
-                  ? 'Add songs from Files, or drop them into the app\'s folder from your computer.'
+                  ? 'Add songs from Files, or stream your PC\'s library: scan the home server\'s QR code with the '
+                      'Camera app, or paste its pairing link in Settings › Home server.'
                   : 'FLAC, ALAC, WAV, AIFF, MP3, AAC, OGG, Opus, WMA, APE, WavPack, DSD and more.',
               textAlign: TextAlign.center,
               style: TextStyle(color: skin.textDim),

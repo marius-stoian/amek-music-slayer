@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:app_links/app_links.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
@@ -40,6 +41,24 @@ Future<void> main() async {
   library.playlistHook = server.pushPlaylist;
   await server.init();
 
+  // Scanning the server's QR code with the iPhone camera opens
+  // amekslayer://pair?... in this app: pair straight away.
+  if (Platform.isIOS || Platform.isAndroid || Platform.isMacOS) {
+    final links = AppLinks();
+    String? lastLink;
+    Future<void> handle(Uri u) async {
+      final s = u.toString();
+      if (u.scheme != 'amekslayer' || u.host != 'pair' || s == lastLink) return;
+      lastLink = s;
+      toast('Pairing with your home server…');
+      final err = await server.pair(s);
+      toast(err ?? 'Paired! ${server.status}');
+    }
+
+    links.getInitialLink().then((u) => u == null ? null : handle(u)).catchError((_) {});
+    links.uriLinkStream.listen(handle, onError: (_) {});
+  }
+
   // When the song changes: fetch its lyrics and song info.
   String? lastId;
   player.addListener(() {
@@ -63,6 +82,16 @@ Future<void> main() async {
   ));
 }
 
+final messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+void toast(String text) {
+  // The app may still be starting when a pairing link arrives.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    messengerKey.currentState?.showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 5)));
+  });
+  WidgetsBinding.instance.scheduleFrame();
+}
+
 class SlayerApp extends StatelessWidget {
   const SlayerApp({super.key});
 
@@ -72,6 +101,7 @@ class SlayerApp extends StatelessWidget {
     return MaterialApp(
       title: 'Amek Music Slayer v$appVersionShort',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: messengerKey,
       theme: settings.skin.toTheme(),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(settings.uiScale)),
