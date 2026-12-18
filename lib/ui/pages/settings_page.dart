@@ -13,6 +13,7 @@ import '../../services/metadata_service.dart';
 import '../../services/settings_service.dart';
 import '../skins/skin_widgets.dart';
 import '../widgets/common.dart';
+import 'library_page.dart' show confirmClearLibrary;
 
 const tabNames = ['Library', 'Playlists', 'Rankings', 'Lyrics', 'Sound', 'Skins', 'Settings'];
 
@@ -237,14 +238,21 @@ class SettingsPage extends StatelessWidget {
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.delete_sweep_rounded),
+            title: const Text('Clear the whole library'),
+            subtitle: const Text('Music files on disk are not deleted'),
+            onTap: () => confirmClearLibrary(context),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.cleaning_services_outlined),
             title: const Text('Clear the lyrics cache'),
-            onTap: () async {
-              final dir = Directory('${context.read<LibraryService>().dataDir.path}/lyrics');
-              if (await dir.exists()) await dir.delete(recursive: true);
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Lyrics cache cleared')));
-              }
+            subtitle: const Text('Looks every song\'s lyrics up again (no files are deleted)'),
+            onTap: () {
+              final now = DateTime.now().millisecondsSinceEpoch;
+              s.update((x) => x.lyricsCacheEpoch = now);
+              context.read<LyricsService>().cacheEpoch = now;
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Lyrics cache cleared')));
             },
           ),
         ], 6),

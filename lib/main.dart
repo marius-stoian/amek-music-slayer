@@ -30,6 +30,7 @@ Future<void> main() async {
   final library = LibraryService();
   await library.init();
   final lyrics = LyricsService(Directory(p.join(library.dataDir.path, 'lyrics')));
+  lyrics.cacheEpoch = settings.lyricsCacheEpoch;
   lyrics.enabled.removeWhere((x) => settings.disabledLyricsProviders.contains(x.name));
   final meta = MetadataService(library)..getSongBpmKey = settings.getSongBpmKey;
   final player = PlayerService(library);

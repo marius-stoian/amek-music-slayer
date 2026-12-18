@@ -232,6 +232,18 @@ class PlayerService extends ChangeNotifier {
     await _openCurrent();
   }
 
+  /// Stops playback and empties the queue.
+  Future<void> stop() async {
+    await _finishAccounting(skipped: true);
+    await _player.stop();
+    queue = [];
+    _original = [];
+    index = -1;
+    position.value = Duration.zero;
+    duration.value = Duration.zero;
+    notifyListeners();
+  }
+
   Future<void> seek(Duration d) async {
     final max = duration.value;
     var target = d < Duration.zero ? Duration.zero : d;

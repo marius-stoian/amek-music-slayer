@@ -53,7 +53,50 @@ class LibraryService extends ChangeNotifier {
 
   List<Track> get tracks => _tracks.values.toList();
 
-  void addRemote(Track t) => _tracks[t.id] = t;
+  void addRemote(Track t) {
+    _restoreStats(t);
+    _tracks[t.id] = t;
+  }
+
+  /// Ratings, play counts and Rank-off results kept after "Clear library",
+  /// so they come back if the same songs are added again.
+  final Map<String, Map<String, dynamic>> _savedStats = {};
+
+  void _restoreStats(Track t) {
+    final s = _savedStats.remove(t.id);
+    if (s == null) return;
+    t
+      ..rating = (s['rating'] as num?)?.toInt() ?? t.rating
+      ..playCount = (s['playCount'] as num?)?.toInt() ?? t.playCount
+      ..skipCount = (s['skipCount'] as num?)?.toInt() ?? t.skipCount
+      ..lastPlayed = (s['lastPlayed'] as num?)?.toInt() ?? t.lastPlayed
+      ..elo = (s['elo'] as num?)?.toDouble() ?? t.elo
+      ..battles = (s['battles'] as num?)?.toInt() ?? t.battles;
+  }
+
+  /// Empties the library list only. Never deletes any file (music, covers or anything else).
+  void clearAll({bool keepStats = true, bool keepPlaylists = false}) {
+    if (keepStats) {
+      for (final t in _tracks.values) {
+        if (t.rating > 0 || t.playCount > 0 || t.skipCount > 0 || t.battles > 0) {
+          _savedStats[t.id] = {
+            'rating': t.rating,
+            'playCount': t.playCount,
+            'skipCount': t.skipCount,
+            'lastPlayed': t.lastPlayed,
+            'elo': t.elo,
+            'battles': t.battles,
+          };
+        }
+      }
+    } else {
+      _savedStats.clear();
+    }
+    _tracks.clear();
+    folders.clear();
+    if (!keepPlaylists) playlists.clear();
+    touch();
+  }
   int get count => _tracks.length;
   Track? byId(String id) => _tracks[id];
 
@@ -73,6 +116,8 @@ class LibraryService extends ChangeNotifier {
           _tracks[tr.id] = tr;
         }
         folders.addAll(((j['folders'] as List?) ?? []).cast<String>());
+        (j['savedStats'] as Map<String, dynamic>? ?? {})
+            .forEach((k, v) => _savedStats[k] = Map<String, dynamic>.from(v as Map));
         if ((j['ratingScale'] as num?) != maxStars) {
           // Upgrade from the old 5-star scale.
           for (final t in _tracks.values) {
@@ -101,6 +146,7 @@ class LibraryService extends ChangeNotifier {
         'playlists': [for (final pl in playlists) pl.toJson()],
         'folders': folders,
         'ratingScale': maxStars,
+        'savedStats': _savedStats,
       });
       await f.writeAsString(data, flush: true);
     });
@@ -143,6 +189,7 @@ class LibraryService extends ChangeNotifier {
       final id = idForPath(path);
       if (_tracks.containsKey(id)) continue;
       final t = await _readTrack(path, id, artDir.path);
+      _restoreStats(t);
       _tracks[id] = t;
       added++;
     }

@@ -69,6 +69,10 @@ class LyricsService extends ChangeNotifier {
   Lyrics? current;
   String? error;
 
+  /// Cache entries older than this (epoch ms) are ignored, which is how
+  /// "Clear the lyrics cache" works without deleting any file.
+  int cacheEpoch = 0;
+
   /// Everything every provider found for the current song, to switch between.
   Map<LyricsProvider, Lyrics> alternatives = {};
 
@@ -104,7 +108,8 @@ class LyricsService extends ChangeNotifier {
   /// so you can switch between them.
   Future<Lyrics?> find(Track t, {bool force = false, bool online = true, LyricsProvider? only}) async {
     final cache = _cacheFile(t.id);
-    if (!force && only == null && await cache.exists()) {
+    if (!force && only == null && await cache.exists() &&
+        (await cache.lastModified()).millisecondsSinceEpoch >= cacheEpoch) {
       try {
         final j = jsonDecode(await cache.readAsString()) as Map<String, dynamic>;
         if (j.containsKey('chosen')) {

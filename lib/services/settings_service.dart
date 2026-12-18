@@ -27,6 +27,7 @@ class SettingsService extends ChangeNotifier {
   bool autoFetchLyrics = true;
   bool dimInactiveLines = true;
   List<String> disabledLyricsProviders = [];
+  int lyricsCacheEpoch = 0;
 
   // Metadata
   bool autoFetchMetadata = true;
@@ -65,6 +66,7 @@ class SettingsService extends ChangeNotifier {
     autoFetchLyrics = _p.getBool('autoFetchLyrics') ?? autoFetchLyrics;
     dimInactiveLines = _p.getBool('dimInactiveLines') ?? dimInactiveLines;
     disabledLyricsProviders = _p.getStringList('disabledLyricsProviders') ?? [];
+    lyricsCacheEpoch = _p.getInt('lyricsCacheEpoch') ?? 0;
     autoFetchMetadata = _p.getBool('autoFetchMetadata') ?? autoFetchMetadata;
     getSongBpmKey = _p.getString('getSongBpmKey') ?? '';
     startTab = _p.getInt('startTab') ?? startTab;
@@ -105,6 +107,7 @@ class SettingsService extends ChangeNotifier {
       ..setBool('autoFetchLyrics', autoFetchLyrics)
       ..setBool('dimInactiveLines', dimInactiveLines)
       ..setStringList('disabledLyricsProviders', disabledLyricsProviders)
+      ..setInt('lyricsCacheEpoch', lyricsCacheEpoch)
       ..setBool('autoFetchMetadata', autoFetchMetadata)
       ..setString('getSongBpmKey', getSongBpmKey)
       ..setInt('startTab', startTab)

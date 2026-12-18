@@ -231,6 +231,16 @@ Future<void> showFolders(BuildContext context) async {
                     label: const Text('Rescan for new songs'),
                     onPressed: lib.importing ? null : () => lib.rescanFolders(),
                   ),
+                  TextButton.icon(
+                    icon: const Icon(Icons.delete_sweep_rounded),
+                    label: const Text('Clear library'),
+                    onPressed: lib.count == 0
+                        ? null
+                        : () async {
+                            Navigator.pop(ctx);
+                            await confirmClearLibrary(context);
+                          },
+                  ),
                 ]),
               ),
               if (folders.isEmpty)
@@ -273,4 +283,54 @@ Future<void> showFolders(BuildContext context) async {
       },
     ),
   );
+}
+
+/// Asks, then empties the library (files on disk stay where they are).
+Future<void> confirmClearLibrary(BuildContext context) async {
+  final lib = context.read<LibraryService>();
+  var keepStats = true;
+  var keepPlaylists = false;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setS) => AlertDialog(
+        title: const Text('Clear the whole library?'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('All ${lib.count} songs and their folders leave the library. '
+              'Your music files stay on disk.'),
+          const SizedBox(height: 8),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: keepStats,
+            onChanged: (v) => setS(() => keepStats = v ?? true),
+            title: const Text('Remember ratings and play counts'),
+            subtitle: const Text('They come back if you add the same songs again'),
+          ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: keepPlaylists,
+            onChanged: (v) => setS(() => keepPlaylists = v ?? false),
+            title: const Text('Keep my playlists'),
+          ),
+          if (Platform.isIOS)
+            const Text('Songs copied into the app stay in its folder, and Rescan adds them back.',
+                style: TextStyle(fontSize: 12)),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Clear library'),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (ok != true) return;
+  await context.read<PlayerService>().stop();
+  lib.clearAll(keepStats: keepStats, keepPlaylists: keepPlaylists);
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Library cleared')));
+  }
 }
